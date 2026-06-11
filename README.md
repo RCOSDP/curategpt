@@ -1,4 +1,53 @@
-# CurateGPT
+
+> [!WARNING]
+> 上記により、CurateGPT本体のソースコードに変更を加えているため、本ブランチのパッケージをインストールしても正常に動作しないことご承知おきください。
+
+# 社会科学分野メタデータ生成支援 PoC — CurateGPT 改変版について
+
+本ブランチは、オープンソースの **CurateGPT**（[RCOSDP/curategpt](https://github.com/RCOSDP/curategpt)、[monarch-initiative/curategpt](https://github.com/monarch-initiative/curategpt) の fork）を土台に、
+「社会科学分野メタデータ生成支援に関するAI活用PoC技術検証」向けの変更を加えたものである。
+
+## 変更目的
+
+本ブランチでの変更は、大きく 2つの目的 に集約される。
+
+### 社会科学分野への適合
+
+CurateGPTは生物医学分野に特化しているため、社会科学分野のメタデータを作成するには、以下を変更する必要があった。
+
+- **プロンプトの変更**：生物医学分野に特化していたプロンプトを、社会科学分野に特化したものへ変更する必要があったため。
+  - 該当ファイル：`extract/basic_extractor.py`
+- **外部データの変更**：生物医学分野に特化していた外部データを、社会科学分野に特化した外部データへ変更する必要があったため。
+  - 該当ファイル：`wrappers/literature/oai_pmh_wrapper.py`、`wrappers/literature/jdcat_search.py`、`wrappers/base_wrapper.py`、`app/custom/bm25_preload.py`
+- **論文テキスト抽出の修正**：日本語の論文のテキストを抽出する際に文字化けなどが発生しており、修正する必要があったため。
+  - 該当ファイル：`app/custom/text_extractor.py`、`app/custom/chunk_splitter.py`、`app/custom/field_annotator.py`
+
+### 利用するLLMモデルの拡張
+
+技術的実現性の検証の一つとして、利用できるLLMモデルが拡張可能かどうかを検証する必要があったため、OpenAIではなくAmazon Bedrock（Claude）を利用した。
+
+- 抽出・生成処理が **OpenAI ではなく Claude を呼び出す**ように接続先を変更した。
+  - 該当ファイル：`extract/bedrock_extractor.py`、`utils/tokens.py`、`app/custom/llm.py`
+
+## 変更内容
+
+以下に各ファイルの変更内容の詳細を記載する。
+
+| 分類 | ファイル | 区分 | 変更内容の詳細 |
+| --- | --- | --- | --- |
+| ①社会科学適合：プロンプト | `extract/basic_extractor.py` | 変更 | 生物医学分野のプロンプトを社会科学分野のプロンプトへ変更。 |
+| ①社会科学適合：外部データ | `wrappers/base_wrapper.py` | 変更 | メタデータ生成支援アプリではベクトルDBを利用しないためベクトルDBの定義部分を削除。|
+| ①社会科学適合：外部データ | `wrappers/literature/oai_pmh_wrapper.py` | 新規 | 社会科学データリポジトリ向け OAI-PMH 取得処理を追加。JGSSDDS / RUDA / CSRDA 等を取得対象として定義。 |
+| ①社会科学適合：外部データ | `wrappers/literature/jdcat_search.py` | 新規 | JDCAT公開API（jdcat.jsps.go.jp）によるキーワード検索を実施する機能を追加。キーワード検索にてヒットした1ページ分の検索結果を取得。|
+| ①社会科学適合：外部データ | `app/custom/bm25_preload.py` | 新規 | OAI-PMH で取得した参考レコードをベクトル検索ではなく **BM25** で検索する機能を追加。 |
+| ①社会科学適合：論文抽出 | `app/custom/text_extractor.py` | 新規 | 複数 PDF から本文を抽出する機能を追加。テキスト化を `textract` から **PyMuPDF（fitz）** へ変更。複数ファイルを並列処理し、ファイル名キーで保持＋結合テキストを返す。 |
+| ①社会科学適合：論文抽出 | `app/custom/chunk_splitter.py` | 新規 | 抽出した長文をチャンクへ分割する機能。分割基準を文字数ベースから **句点（。）／LLM ベース** に変更。|
+| ①社会科学適合：論文抽出 | `app/custom/field_annotator.py` | 新規 | 分割済みチャンクにLLMで各メタデータ項目（フィールド）を付与する機能を追加。 |
+| ②LLMモデル拡張 | `extract/bedrock_extractor.py` | 新規 | LLM 接続先を OpenAI から **Amazon Bedrock（litellm 経由の Claude）** へ差し替え。 |
+
+---
+
+# CurateGPT（以下、本家 README 原文）
 
 [![DOI](https://zenodo.org/badge/645996391.svg)](https://zenodo.org/doi/10.5281/zenodo.8293691)
 

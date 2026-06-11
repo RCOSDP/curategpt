@@ -13,7 +13,11 @@ def max_tokens_by_model(model_id: Optional[str] = None):
 
     TODO: return precise values, currently an estimate.
     """
-    if model_id == "gpt-4":
+    if model_id is None:
+        return 4097
+    elif "claude" in model_id:
+        return 200000
+    elif model_id == "gpt-4":
         return 8192
     elif "gpt-4o-mini" in model_id:
         return 16384

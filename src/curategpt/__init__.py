@@ -14,6 +14,7 @@ Architecture
 
 """
 
+import importlib
 import importlib_metadata
 
 try:
@@ -22,7 +23,19 @@ except importlib_metadata.PackageNotFoundError:
     # package is not installed
     __version__ = "0.0.0"  # pragma: no cover
 
-from curategpt.extract import BasicExtractor, Extractor
-from curategpt.store import ChromaDBAdapter, DBAdapter
+__all__ = ["Extractor", "BasicExtractor"]
 
-__all__ = ["DBAdapter", "ChromaDBAdapter", "Extractor", "BasicExtractor"]
+_LAZY_IMPORTS = {
+    "BasicExtractor": ("curategpt.extract", "BasicExtractor"),
+    "Extractor": ("curategpt.extract", "Extractor"),
+}
+
+
+def __getattr__(name):
+    target = _LAZY_IMPORTS.get(name)
+    if target is None:
+        raise AttributeError(f"module 'curategpt' has no attribute {name!r}")
+    module = importlib.import_module(target[0])
+    value = getattr(module, target[1])
+    globals()[name] = value
+    return value
